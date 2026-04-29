@@ -1,0 +1,1355 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BMS-INVENTORY · Dashboard สรุปปัญหา</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600&family=IBM+Plex+Sans+Thai:wght@300;400;500;600&display=swap');
+
+  :root {
+    --teal-50: #E1F5EE;
+    --teal-100: #9FE1CB;
+    --teal-500: #1D9E75;
+    --teal-600: #0F6E56;
+    --teal-900: #04342C;
+    --blue-50: #E6F1FB;
+    --blue-400: #378ADD;
+    --blue-600: #185FA5;
+    --amber-50: #FAEEDA;
+    --amber-400: #EF9F27;
+    --amber-600: #854F0B;
+    --red-50: #FCEBEB;
+    --red-400: #E24B4A;
+    --red-600: #A32D2D;
+    --coral-50: #FAECE7;
+    --coral-400: #D85A30;
+    --purple-50: #EEEDFE;
+    --purple-400: #7F77DD;
+    --gray-50: #F5F4F0;
+    --gray-100: #ECEAE4;
+    --gray-200: #D3D1C7;
+    --gray-400: #888780;
+    --gray-600: #5F5E5A;
+    --gray-900: #2C2C2A;
+    --bg: #F7F6F2;
+    --surface: #FFFFFF;
+    --surface2: #F1EFE8;
+    --border: rgba(60,57,50,0.12);
+    --border2: rgba(60,57,50,0.2);
+    --text: #1A1916;
+    --text2: #5F5E5A;
+    --text3: #888780;
+    --radius: 10px;
+    --radius-lg: 14px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+    --shadow-md: 0 4px 12px rgba(0,0,0,0.08), 0 2px 4px rgba(0,0,0,0.04);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'IBM Plex Sans Thai', 'Sarabun', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  /* TOPBAR */
+  .topbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: var(--shadow);
+  }
+  .topbar-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .brand-icon {
+    width: 32px;
+    height: 32px;
+    background: var(--teal-500);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .brand-icon svg { width: 18px; height: 18px; fill: white; }
+  .brand-text { font-size: 15px; font-weight: 600; color: var(--text); letter-spacing: -0.2px; }
+  .brand-sub { font-size: 11px; color: var(--text3); font-weight: 400; }
+  .topbar-right { display: flex; align-items: center; gap: 8px; }
+  .hospital-badge {
+    background: var(--teal-50);
+    color: var(--teal-600);
+    font-size: 12px;
+    font-weight: 500;
+    padding: 4px 10px;
+    border-radius: 99px;
+    max-width: 280px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .last-updated { font-size: 11px; color: var(--text3); }
+
+  /* LAYOUT */
+  .app-layout { display: flex; min-height: calc(100vh - 56px); }
+
+  /* SIDEBAR */
+
+  /* URL INPUT */
+  .url-section {
+    background: var(--surface2);
+    border-radius: var(--radius);
+    padding: 14px;
+    border: 1px solid var(--border);
+  }
+  .url-label { font-size: 11px; font-weight: 600; color: var(--text2); margin-bottom: 8px; display: block; letter-spacing: 0.3px; }
+  .url-input-wrap { position: relative; }
+  .url-input {
+    width: 100%;
+    padding: 8px 10px;
+    font-family: inherit;
+    font-size: 11.5px;
+    border: 1px solid var(--border2);
+    border-radius: 7px;
+    background: var(--surface);
+    color: var(--text);
+    resize: vertical;
+    min-height: 56px;
+    line-height: 1.5;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .url-input:focus { border-color: var(--teal-500); }
+  .load-btn {
+    width: 100%;
+    margin-top: 8px;
+    padding: 9px 12px;
+    background: var(--teal-500);
+    color: white;
+    border: none;
+    border-radius: 7px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: background 0.15s, transform 0.1s;
+  }
+  .load-btn:hover { background: var(--teal-600); }
+  .load-btn:active { transform: scale(0.98); }
+  .load-btn.loading { opacity: 0.7; cursor: not-allowed; }
+
+  .setting-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--text3);
+    padding: 4px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+  }
+  .setting-btn:hover { background: var(--surface2); color: var(--text); }
+
+  /* FILTER CONTROLS */
+  .filter-label { font-size: 11px; color: var(--text3); font-weight: 500; }
+  .filter-select {
+    width: 100%;
+    padding: 7px 10px;
+    font-family: inherit;
+    font-size: 12px;
+    border: 1px solid var(--border2);
+    border-radius: 7px;
+    background: var(--surface);
+    color: var(--text);
+    cursor: pointer;
+    outline: none;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23888780' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 8px center;
+    padding-right: 28px;
+    transition: border-color 0.15s;
+  }
+  .filter-select:focus { border-color: var(--teal-500); }
+
+  .clear-filter-btn {
+    padding: 6px 10px;
+    background: none;
+    border: 1px solid var(--border2);
+    border-radius: 7px;
+    font-family: inherit;
+    font-size: 11px;
+    color: var(--text3);
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s;
+    margin-left: auto;
+  }
+  .clear-filter-btn:hover { color: var(--text); border-color: var(--border2); background: var(--surface2); }
+
+  /* MAIN */
+  .main-area { flex: 1; display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+  .top-filter-bar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 12px 24px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  .top-filter-group { display: flex; align-items: center; gap: 8px; }
+  .top-filter-group .filter-label { margin-bottom: 0; }
+  .top-filter-group .filter-select { width: 160px; }
+  .main { flex: 1; padding: 24px; overflow: auto; }
+
+  /* ERROR / EMPTY STATES */
+  .state-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 64px 32px;
+    text-align: center;
+    gap: 12px;
+    color: var(--text3);
+  }
+  .state-icon { font-size: 40px; }
+  .state-title { font-size: 16px; font-weight: 500; color: var(--text2); }
+  .state-sub { font-size: 13px; max-width: 360px; line-height: 1.7; }
+  .state-error { color: var(--red-600); }
+  .state-error .state-title { color: var(--red-600); }
+
+  /* METRICS */
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .metric-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 16px 18px;
+    box-shadow: var(--shadow);
+    position: relative;
+    overflow: hidden;
+  }
+  .metric-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  }
+  .metric-card.total::before { background: var(--blue-400); }
+  .metric-card.done::before { background: var(--teal-500); }
+  .metric-card.pending::before { background: var(--amber-400); }
+  .metric-card.rate::before { background: var(--purple-400); }
+  .metric-card.time::before { background: var(--coral-400); }
+  .metric-label { font-size: 11px; color: var(--text3); font-weight: 500; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.4px; }
+  .metric-value { font-size: 30px; font-weight: 600; color: var(--text); line-height: 1; }
+  .metric-card.total .metric-value { color: var(--blue-600); }
+  .metric-card.done .metric-value { color: var(--teal-600); }
+  .metric-card.pending .metric-value { color: var(--amber-600); }
+  .metric-card.rate .metric-value { color: #534AB7; }
+  .metric-card.time .metric-value { color: var(--coral-600); }
+  .metric-sub { font-size: 11px; color: var(--text3); margin-top: 6px; }
+  .progress-track { height: 4px; background: var(--gray-100); border-radius: 99px; margin-top: 10px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--teal-500), var(--teal-100)); transition: width 0.6s ease; }
+
+  /* CHARTS ROW */
+  .charts-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+  .chart-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 16px 18px;
+    box-shadow: var(--shadow);
+  }
+  .chart-card.full { grid-column: 1 / -1; }
+  .chart-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .chart-title { font-size: 13px; font-weight: 600; color: var(--text); }
+  .chart-count { font-size: 11px; color: var(--text3); background: var(--surface2); padding: 2px 8px; border-radius: 99px; }
+
+  /* TABLE */
+  .table-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .table-header {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .table-title { font-size: 13px; font-weight: 600; color: var(--text); }
+  .table-meta { font-size: 11px; color: var(--text3); }
+  .search-input {
+    padding: 6px 10px 6px 30px;
+    border: 1px solid var(--border2);
+    border-radius: 7px;
+    font-family: inherit;
+    font-size: 12px;
+    background: var(--surface2);
+    color: var(--text);
+    outline: none;
+    width: 200px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23888780' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='M21 21l-4.35-4.35'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: 8px center;
+    transition: border-color 0.15s, width 0.2s;
+  }
+  .search-input:focus { border-color: var(--teal-500); width: 260px; }
+
+  /* ISSUE CARDS */
+  .issue-list { display: flex; flex-direction: column; gap: 14px; padding: 20px; background: var(--gray-50); }
+  .issue-card { 
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); 
+    padding: 20px 24px; display: flex; gap: 24px; align-items: stretch; 
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04); transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s; 
+    position: relative; overflow: hidden;
+  }
+  .issue-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); border-color: var(--border2); }
+  .issue-card.status-done::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--teal-500); }
+  .issue-card.status-pending::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--amber-400); }
+  
+  .card-main { flex: 1.3; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+  .card-solution { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .card-side { width: 160px; flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 12px; border-left: 1px solid var(--gray-100); padding-left: 20px; }
+  
+  .issue-title-wrap { display: flex; gap: 12px; align-items: flex-start; }
+  .issue-seq { background: var(--gray-100); color: var(--text2); font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 6px; margin-top: 1px; letter-spacing: 0.3px; }
+  .issue-title { font-size: 15px; font-weight: 500; color: var(--text); line-height: 1.5; }
+  .issue-meta { display: flex; flex-wrap: wrap; gap: 14px 18px; font-size: 12px; color: var(--text3); align-items: center; }
+  .meta-item { display: flex; align-items: center; gap: 6px; }
+  
+  .issue-solution { background: #F4F8F7; border: 1px solid #E1EBE7; padding: 14px 16px; border-radius: 10px; font-size: 13px; color: #1E3A31; line-height: 1.6; height: 100%; display: flex; flex-direction: column; }
+  .issue-solution-header { font-weight: 600; color: var(--teal-600); display: flex; align-items: center; gap: 6px; margin-bottom: 8px; font-size: 12px; }
+  
+  .issue-people { display: flex; flex-direction: column; gap: 8px; width: 100%; margin-top: auto; }
+  .person { display: flex; align-items: center; gap: 8px; color: var(--text2); background: var(--surface2); padding: 6px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; border: 1px solid transparent; }
+  .person.solver { background: #ECF6F3; color: #0F6E56; border-color: #D2EBE1; }
+  .person-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 9px;
+    border-radius: 99px;
+    font-size: 11px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .badge-done { background: var(--teal-50); color: var(--teal-600); }
+  .badge-pending { background: var(--amber-50); color: var(--amber-600); }
+  .badge-cat-usage { background: var(--blue-50); color: var(--blue-600); }
+  .badge-cat-form { background: var(--coral-50); color: #993C1D; }
+  .badge-cat-access { background: var(--purple-50); color: #3C3489; }
+  .badge-cat-data { background: var(--teal-50); color: var(--teal-600); }
+  .badge-cat-other { background: var(--gray-50); color: var(--gray-600); }
+
+  .dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
+  .dot-done { background: var(--teal-500); }
+  .dot-pending { background: var(--amber-400); }
+
+  .no-data {
+    text-align: center;
+    padding: 40px;
+    color: var(--text3);
+    font-size: 13px;
+  }
+
+  .loading-spinner {
+    width: 20px; height: 20px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: white;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    display: inline-block;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .pulse-dot {
+    width: 8px; height: 8px;
+    background: var(--teal-500);
+    border-radius: 50%;
+    animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(0.8)} }
+
+  /* LEGEND */
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 8px; }
+  .legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text2); }
+  .legend-dot { width: 10px; height: 10px; border-radius: 2px; }
+
+  /* RESPONSIVE */
+  @media (max-width: 1100px) {
+    .metrics-grid { grid-template-columns: repeat(3, 1fr); }
+    .charts-row { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 800px) {
+    .app-layout { flex-direction: column; }
+    .metrics-grid { grid-template-columns: repeat(2, 1fr); }
+    .charts-row { grid-template-columns: 1fr; }
+    .topbar { padding: 0 16px; }
+    .main { padding: 16px; }
+    .top-filter-bar { padding: 12px 16px; gap: 12px; }
+    .top-filter-group { width: calc(50% - 6px); flex-direction: column; align-items: flex-start; gap: 4px; }
+    .top-filter-group .filter-select { width: 100%; }
+    .clear-filter-btn { width: 100%; margin-left: 0; margin-top: 4px; }
+    .issue-card { flex-direction: column; gap: 16px; padding: 18px 20px; }
+    .card-side { width: 100%; border-left: none; border-top: 1px dashed var(--border); padding-left: 0; padding-top: 16px; flex-direction: row; justify-content: space-between; align-items: center; flex-wrap: wrap; }
+    .issue-people { flex-direction: row; width: auto; margin-top: 0; }
+  }
+
+  /* MODAL */
+  .modal-overlay {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.4);
+    display: none; align-items: center; justify-content: center;
+    z-index: 1000; opacity: 0; transition: opacity 0.2s;
+  }
+  .modal-overlay.show { opacity: 1; }
+  .modal-content {
+    background: var(--surface); border-radius: var(--radius-lg); width: 400px; max-width: 90%;
+    box-shadow: var(--shadow-md); transform: translateY(20px); transition: transform 0.2s;
+  }
+  .modal-overlay.show .modal-content { transform: translateY(0); }
+  .modal-header { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+  .modal-title { font-size: 15px; font-weight: 600; }
+  .modal-close { background: none; border: none; cursor: pointer; color: var(--text3); display: flex; align-items: center; padding: 4px; border-radius: 4px; }
+  .modal-close:hover { color: var(--text); background: var(--surface2); }
+  .modal-body { padding: 20px; max-height: 75vh; overflow-y: auto; }
+  .modal-footer { padding: 16px 20px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; }
+  .btn-secondary { padding: 8px 16px; background: var(--surface2); color: var(--text); border: 1px solid var(--border2); border-radius: 7px; cursor: pointer; font-size: 13px; font-family: inherit; transition: all 0.15s; }
+  .btn-secondary:hover { background: var(--gray-200); }
+  .btn-primary { padding: 8px 16px; background: var(--teal-500); color: white; border: none; border-radius: 7px; cursor: pointer; font-size: 13px; font-weight: 500; font-family: inherit; transition: all 0.15s; }
+  .btn-primary:hover { background: var(--teal-600); }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--gray-200); border-radius: 99px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--gray-400); }
+
+  .fade-in { animation: fadeIn 0.3s ease; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:none} }
+
+  /* TOAST */
+  .toast-container {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    z-index: 2000;
+  }
+  .toast {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--teal-500);
+    color: var(--text);
+    padding: 12px 18px;
+    border-radius: 8px;
+    box-shadow: var(--shadow-md);
+    font-size: 13px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    animation: slideInRight 0.3s ease forwards, fadeOut 0.3s ease 2.7s forwards;
+  }
+  @keyframes slideInRight { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+  @keyframes fadeOut { from { opacity: 1; } to { opacity: 0; } }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-brand">
+    <div class="brand-icon">
+      <svg viewBox="0 0 24 24"><path d="M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0 0h10a2 2 0 002-2V9M9 21H5a2 2 0 01-2-2V9m0 0h18"/></svg>
+    </div>
+    <div>
+      <div class="brand-text">BMS-INVENTORY</div>
+      <div class="brand-sub">Dashboard สรุปปัญหาการใช้งานระบบ</div>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <div class="pulse-dot" id="statusDot" style="display:none"></div>
+    <div class="hospital-badge" id="hospitalBadge" style="display:none"></div>
+    <div class="last-updated" id="lastUpdated"></div>
+    <button class="setting-btn" onclick="openSettings()" title="ตั้งค่าระบบ">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+    </button>
+  </div>
+</header>
+
+<div class="app-layout">
+  <div class="main-area">
+    <div class="top-filter-bar" id="filterBar" style="display:none;">
+      <div class="top-filter-group">
+        <span class="filter-label">กลุ่มปัญหา</span>
+        <select class="filter-select" id="filterCat" onchange="applyFilters()">
+          <option value="">ทั้งหมด</option>
+        </select>
+      </div>
+
+      <div class="top-filter-group">
+        <span class="filter-label">หน่วยงาน</span>
+        <select class="filter-select" id="filterDept" onchange="applyFilters()">
+          <option value="">ทั้งหมด</option>
+        </select>
+      </div>
+
+      <div class="top-filter-group">
+        <span class="filter-label">สถานะ</span>
+        <select class="filter-select" id="filterStatus" onchange="applyFilters()">
+          <option value="">ทั้งหมด</option>
+          <option value="done">ดำเนินการแล้ว</option>
+          <option value="pending">รอดำเนินการ</option>
+        </select>
+      </div>
+
+      <div class="top-filter-group">
+        <span class="filter-label">ผู้แก้ไข</span>
+        <select class="filter-select" id="filterSolver" onchange="applyFilters()">
+          <option value="">ทั้งหมด</option>
+        </select>
+      </div>
+
+      <button class="clear-filter-btn" onclick="clearFilters()">ล้างตัวกรองทั้งหมด</button>
+    </div>
+
+    <main class="main" id="mainContent">
+      <div class="state-box">
+        <div class="state-icon">📊</div>
+        <div class="state-title">ยังไม่ได้โหลดข้อมูล</div>
+        <div class="state-sub">คลิกปุ่มตั้งค่า (ฟันเฟือง) มุมขวาบน เพื่อวาง URL Google Sheet จากนั้นกด "โหลดข้อมูล" เพื่อแสดง Dashboard</div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div class="modal-overlay" id="settingsModal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <div class="modal-title">ตั้งค่าระบบ (Settings)</div>
+      <button class="modal-close" onclick="closeSettings()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+    </div>
+    <div class="modal-body">
+      <div class="url-section" style="margin-bottom: 16px;">
+        <label class="url-label">🔗 Google Sheet URL</label>
+        <textarea class="url-input" id="sheetUrl" rows="3" placeholder="วาง pubhtml URL หรือ pub?output=csv URL ของ Google Sheet..."></textarea>
+        <button class="load-btn" id="loadBtn" onclick="loadSheet()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          โหลดข้อมูล
+        </button>
+      </div>
+
+      <div style="font-size:10px;color:var(--text3);line-height:1.8; margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--border);">
+        <strong style="color:var(--text2);font-size:11px;">รองรับ URL รูปแบบนี้</strong><br>
+        <span style="color:#0F6E56;font-weight:600;">① pubhtml (แนะนำ)</span><br>
+        <span style="opacity:0.8;">จาก iframe embed ของ Google Sheet</span><br>
+        <code style="font-size:9px;background:var(--gray-100);padding:1px 4px;border-radius:3px;word-break:break-all;">.../pubhtml?gid=xxx...</code><br><br>
+        <span style="color:#185FA5;font-weight:600;">② pub?output=csv</span><br>
+        <span style="opacity:0.8;">File → Share → Publish to web → CSV</span><br><br>
+        <span style="color:#854F0B;font-weight:600;">③ Apps Script URL</span><br>
+        <span style="opacity:0.8;">script.google.com/macros/.../exec</span>
+      </div>
+
+      <div>
+        <label class="filter-label" style="display:block; margin-bottom:8px;">ดึงข้อมูลล่าสุดอัตโนมัติ (Auto-Refresh แบบ Realtime)</label>
+        <select class="filter-select" id="settingAutoRefresh">
+          <option value="0">ปิดการอัปเดตอัตโนมัติ</option>
+          <option value="15">ทุก 15 วินาที</option>
+          <option value="30">ทุก 30 วินาที</option>
+          <option value="60">ทุก 1 นาที</option>
+          <option value="300">ทุก 5 นาที</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" onclick="closeSettings()">ยกเลิก</button>
+      <button class="btn-primary" onclick="saveSettings()">บันทึก</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div id="toastContainer" class="toast-container"></div>
+
+<script>
+let allData = [];
+let filteredData = [];
+let catChartInst, statusChartInst, deptChartInst, dateChartInst;
+let autoRefreshTimer = null;
+const CAT_COLORS = ['#1D9E75','#378ADD','#D85A30','#D4537E','#7F77DD','#BA7517','#639922','#E24B4A'];
+
+async function loadSheet(isAuto = false) {
+  const raw = document.getElementById('sheetUrl').value.trim();
+  if (!raw) return;
+
+  if (!isAuto) localStorage.setItem('bms_sheetUrl', raw);
+
+  const btn = document.getElementById('loadBtn');
+  if (!isAuto) {
+    btn.innerHTML = '<span class="loading-spinner"></span> กำลังโหลด...';
+    btn.classList.add('loading'); btn.disabled = true;
+  }
+
+  try {
+    const csvUrl = toCsvUrl(raw);
+
+    // Mode: paste CSV text directly
+    if (!csvUrl) {
+      parseAndRender(raw);
+      if (!isAuto) {
+        btn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> โหลดข้อมูล`;
+        btn.classList.remove('loading'); btn.disabled = false;
+        if (!isAuto) closeSettings();
+      }
+      return;
+    }
+
+    const res = await fetch(csvUrl, { signal: AbortSignal.timeout(15000), cache: "no-store" });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const text = await res.text();
+    if (text.trim().startsWith('<!')) throw new Error('ไม่มีสิทธิ์เข้าถึง ตรวจสอบการ Publish');
+    parseAndRender(text);
+    if (!isAuto) closeSettings();
+    if (isAuto) showToast('อัปเดตข้อมูลล่าสุดอัตโนมัติแล้ว');
+
+  } catch(e) {
+    if (!isAuto) {
+      showError(`โหลดไม่ได้: ${e.message}<br><small style="line-height:1.8;display:block;margin-top:6px;">ไปที่ตั้งค่าและวางรูปแบบ URL นี้:<br><code style="font-size:10px;background:rgba(0,0,0,0.06);padding:2px 6px;border-radius:4px;">...pubhtml?gid=xxx...</code><br>หรือ <code style="font-size:10px;background:rgba(0,0,0,0.06);padding:2px 6px;border-radius:4px;">...pub?gid=xxx&amp;output=csv</code></small>`);
+    } else {
+      console.warn('Auto-refresh failed:', e.message);
+    }
+  } finally {
+    if (!isAuto) {
+      btn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> โหลดข้อมูล`;
+      btn.classList.remove('loading'); btn.disabled = false;
+    }
+  }
+}
+
+function toCsvUrl(input) {
+  if (!input.startsWith('http')) return null; // treat as raw CSV text
+
+  // Already CSV
+  if (input.includes('output=csv')) return input;
+
+  // pubhtml → pub?output=csv  (same domain pattern, just swap endpoint)
+  // e.g. .../pubhtml?gid=1501305321&single=true  →  .../pub?gid=1501305321&single=true&output=csv
+  if (input.includes('pubhtml')) {
+    return input.replace('pubhtml', 'pub').replace(/([?&])/, '$1') + (input.includes('?') ? '&output=csv' : '?output=csv');
+  }
+
+  // /pub URL without output=csv
+  if (input.includes('/pub')) {
+    return input + (input.includes('?') ? '&output=csv' : '?output=csv');
+  }
+
+  // Apps Script exec URL
+  if (input.includes('script.google.com')) return input;
+
+  // Regular edit/view URL → export CSV
+  const idMatch = input.match(/\/d\/e\/([a-zA-Z0-9_-]+)/) || input.match(/\/d\/([a-zA-Z0-9_-]+)/);
+  if (idMatch) {
+    const isPublished = input.includes('/d/e/');
+    const id = idMatch[1];
+    const gidMatch = input.match(/[#&?]gid=(\d+)/);
+    const gid = gidMatch ? gidMatch[1] : '0';
+    if (isPublished) {
+      return `https://docs.google.com/spreadsheets/d/e/${id}/pub?gid=${gid}&single=true&output=csv`;
+    }
+    return `https://docs.google.com/spreadsheets/d/${id}/export?format=csv&gid=${gid}`;
+  }
+
+  return input; // fallback — try as-is
+}
+
+function showAppsScriptGuide(sheetUrl) {
+  const scriptCode = `function doGet() {
+  const url = "${sheetUrl.split('#')[0]}";
+  const ssId = url.match(/\\/d\\/([a-zA-Z0-9_-]+)/)?.[1]
+             || url.match(/\\/d\\/e\\/([a-zA-Z0-9_-]+)/)?.[1];
+  const gidMatch = url.match(/[?&]gid=(\\d+)/);
+  const gid = gidMatch ? gidMatch[1] : '0';
+
+  let csv = '';
+  try {
+    const ss = SpreadsheetApp.openById(ssId);
+    const sheets = ss.getSheets();
+    const sheet = sheets.find(s => String(s.getSheetId()) === gid) || sheets[0];
+    const data = sheet.getDataRange().getValues();
+    csv = data.map(r => r.map(c => {
+      const s = String(c ?? '');
+      return s.includes(',') || s.includes('\\n') || s.includes('"')
+        ? '"' + s.replace(/"/g,'""') + '"' : s;
+    }).join(',')).join('\\n');
+  } catch(e) {
+    csv = 'ERROR,' + e.message;
+  }
+
+  return ContentService.createTextOutput(csv)
+    .setMimeType(ContentService.MimeType.TEXT);
+}`;
+
+  document.getElementById('mainContent').innerHTML = `
+  <div class="fade-in" style="max-width:680px;">
+    <div style="background:var(--amber-50);border:1px solid var(--amber-400);border-radius:var(--radius-lg);padding:16px 20px;margin-bottom:20px;display:flex;gap:12px;align-items:flex-start;">
+      <span style="font-size:20px;flex-shrink:0;">⚠️</span>
+      <div>
+        <div style="font-weight:600;color:var(--amber-600);margin-bottom:4px;">Browser ไม่อนุญาตให้โหลด Google Sheet โดยตรง (CORS)</div>
+        <div style="font-size:13px;color:var(--amber-600);line-height:1.7;">วิธีแก้ง่ายที่สุดคือสร้าง <strong>Google Apps Script</strong> เป็นตัวกลาง ทำครั้งเดียวต่อโรงพยาบาล ใช้เวลาประมาณ 3 นาที</div>
+      </div>
+    </div>
+
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;box-shadow:var(--shadow);">
+      <div style="background:var(--surface2);padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;">
+        <span style="background:#4285F4;color:white;font-size:11px;font-weight:600;padding:2px 8px;border-radius:4px;">Apps Script</span>
+        <span style="font-size:13px;font-weight:600;">วิธีตั้งค่าครั้งแรก (3 นาที)</span>
+      </div>
+      <div style="padding:18px 20px;">
+
+        <div style="display:flex;flex-direction:column;gap:16px;">
+
+          <div style="display:flex;gap:14px;align-items:flex-start;">
+            <div style="width:26px;height:26px;border-radius:50%;background:#4285F4;color:white;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;">1</div>
+            <div>
+              <div style="font-size:13px;font-weight:600;margin-bottom:4px;">เปิด Google Apps Script</div>
+              <div style="font-size:12px;color:var(--text2);line-height:1.7;">ไปที่ <a href="https://script.google.com" target="_blank" style="color:#4285F4;">script.google.com</a> → คลิก <strong>+ New project</strong></div>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:14px;align-items:flex-start;">
+            <div style="width:26px;height:26px;border-radius:50%;background:#4285F4;color:white;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;">2</div>
+            <div style="flex:1;">
+              <div style="font-size:13px;font-weight:600;margin-bottom:6px;">วาง Code นี้ทับ Code เดิมทั้งหมด</div>
+              <div style="position:relative;">
+                <pre id="scriptCode" style="background:#1e1e2e;color:#cdd6f4;font-size:11px;padding:14px;border-radius:8px;overflow-x:auto;line-height:1.6;font-family:monospace;white-space:pre-wrap;word-break:break-all;">${scriptCode.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</pre>
+                <button onclick="copyCode()" style="position:absolute;top:8px;right:8px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);color:#cdd6f4;font-size:11px;padding:4px 10px;border-radius:5px;cursor:pointer;" id="copyBtn">Copy</button>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:14px;align-items:flex-start;">
+            <div style="width:26px;height:26px;border-radius:50%;background:#4285F4;color:white;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;">3</div>
+            <div>
+              <div style="font-size:13px;font-weight:600;margin-bottom:4px;">Deploy → New deployment</div>
+              <div style="font-size:12px;color:var(--text2);line-height:1.8;">
+                คลิก <strong>Deploy</strong> (มุมขวาบน) → <strong>New deployment</strong><br>
+                Type: <strong>Web app</strong><br>
+                Execute as: <strong>Me</strong><br>
+                Who has access: <strong>Anyone</strong><br>
+                → คลิก <strong>Deploy</strong> → <strong>Authorize access</strong>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:14px;align-items:flex-start;">
+            <div style="width:26px;height:26px;border-radius:50%;background:#1D9E75;color:white;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;">4</div>
+            <div>
+              <div style="font-size:13px;font-weight:600;margin-bottom:4px;">Copy "Web app URL" แล้วนำไปวางในช่องตั้งค่า</div>
+              <div style="font-size:12px;color:var(--text2);line-height:1.7;">URL จะขึ้นต้นด้วย <code style="background:var(--surface2);padding:1px 5px;border-radius:3px;font-size:11px;">https://script.google.com/macros/s/.../exec</code></div>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+
+    <div style="margin-top:16px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px 20px;box-shadow:var(--shadow);">
+      <div style="font-size:13px;font-weight:600;margin-bottom:10px;">หรือ วางข้อมูล CSV โดยตรง</div>
+      <div style="font-size:12px;color:var(--text2);line-height:1.7;margin-bottom:10px;">ใน Google Sheet → File → Download → CSV แล้วเปิดไฟล์ด้วย Notepad → Ctrl+A → Ctrl+C → วางในช่อง URL (กดปุ่มฟันเฟืองมุมขวาบน) แทน URL</div>
+      <button onclick="switchToCsvPaste()" style="padding:8px 14px;background:var(--surface2);border:1px solid var(--border2);border-radius:7px;font-family:inherit;font-size:12px;color:var(--text);cursor:pointer;">วางข้อมูล CSV แทน</button>
+    </div>
+  </div>`;
+}
+
+function copyCode() {
+  const code = document.getElementById('scriptCode').innerText;
+  navigator.clipboard.writeText(code).then(() => {
+    const btn = document.getElementById('copyBtn');
+    btn.textContent = 'Copied!';
+    setTimeout(() => btn.textContent = 'Copy', 2000);
+  });
+}
+
+function switchToCsvPaste() {
+  document.getElementById('sheetUrl').value = '';
+  document.getElementById('sheetUrl').placeholder = 'วางข้อมูล CSV ที่นี่ (เปิดไฟล์ .csv ด้วย Notepad แล้ว Ctrl+A, Ctrl+C)...';
+  document.getElementById('sheetUrl').rows = 8;
+  document.getElementById('mainContent').innerHTML = `<div class="state-box"><div class="state-icon">📋</div><div class="state-title">พร้อมรับข้อมูล CSV</div><div class="state-sub">คลิกที่ปุ่มตั้งค่า (ฟันเฟือง) แล้ววางข้อมูล CSV ในช่อง URL จากนั้นกด "โหลดข้อมูล"</div></div>`;
+  openSettings();
+}
+
+function parseAndRender(csvText) {
+  const result = Papa.parse(csvText, { header: false, skipEmptyLines: false });
+  const rows = result.data;
+  let hospitalName = '';
+  let headerRow = -1;
+
+  for (let i = 0; i < Math.min(rows.length, 8); i++) {
+    const row = rows[i] || [];
+    for (const cell of row) {
+      const c = String(cell || '').trim();
+      if ((c.includes('รพ.') || c.includes('โรงพยาบาล') || c.includes('ค่าย') || c.includes('ศูนย์')) && c.length > 4 && !c.includes('ปัญหา')) {
+        if (!hospitalName) hospitalName = c;
+      }
+    }
+    if (row.some(c => String(c || '').includes('หน่วยงาน')) && row.some(c => String(c || '').includes('ปัญหา'))) {
+      headerRow = i; break;
+    }
+  }
+
+  if (headerRow === -1) { showError('ไม่พบหัวตาราง กรุณาตรวจสอบว่า Sheet มีคอลัมน์: หน่วยงาน, ปัญหา, กลุ่มปัญหา, สถานะ'); return; }
+
+  const headers = rows[headerRow].map(h => String(h || '').trim());
+  const ci = {
+    seq: fc(headers, ['ลำดับ','no','#']),
+    date: fc(headers, ['วันที่รับปัญหา','วันที่รับ','วันที่']),
+    dept: fc(headers, ['หน่วยงาน']),
+    issue: fc(headers, ['ปัญหา', 'รายละเอียดปัญหา'], 3), // คอลัมน์ D คือ index 3
+    cat: fc(headers, ['กลุ่มปัญหา','กลุ่ม','ประเภท']),
+    status: fc(headers, ['สถานะ']),
+    solution: fc(headers, ['วิธีการแก้ไข','การแก้ไข','วิธีแก้']),
+    reporter: fc(headers, ['ผู้แจ้งปัญหา','ผู้แจ้ง', 'ชื่อผู้แจ้ง'], 7), // คอลัมน์ H คือ index 7
+    receiver: fc(headers, ['ผู้รับปัญหา','ผู้รับ']),
+    solver: fc(headers, ['ผู้แก้ไข']),
+    solvedDate: fc(headers, ['วันที่แก้ไขปัญหา','วันที่แก้ไข','แก้ไขเมื่อ']),
+  };
+
+  allData = [];
+  for (let i = headerRow + 1; i < rows.length; i++) {
+    const row = rows[i] || [];
+    const issue = g(row, ci.issue);
+    if (!issue || issue === '-') continue;
+    allData.push({
+      seq: g(row, ci.seq),
+      date: g(row, ci.date),
+      dept: g(row, ci.dept),
+      issue,
+      cat: g(row, ci.cat),
+      status: g(row, ci.status),
+      solution: g(row, ci.solution),
+      reporter: g(row, ci.reporter),
+      receiver: g(row, ci.receiver),
+      solver: g(row, ci.solver),
+      solvedDate: g(row, ci.solvedDate),
+    });
+  }
+
+  if (allData.length === 0) { showError('ไม่พบข้อมูลในตาราง กรุณาตรวจสอบข้อมูลใน Sheet'); return; }
+
+  if (!hospitalName) hospitalName = 'โรงพยาบาล';
+  document.getElementById('hospitalBadge').textContent = hospitalName;
+  document.getElementById('hospitalBadge').style.display = 'block';
+  document.getElementById('statusDot').style.display = 'block';
+  document.getElementById('lastUpdated').textContent = 'อัปเดต ' + new Date().toLocaleTimeString('th-TH', {hour:'2-digit',minute:'2-digit'});
+  document.getElementById('filterBar').style.display = 'flex';
+
+  const catVal = document.getElementById('filterCat').value;
+  const deptVal = document.getElementById('filterDept').value;
+  const statusVal = document.getElementById('filterStatus').value;
+  const solverVal = document.getElementById('filterSolver').value;
+
+  populateFilters();
+
+  // ดึงค่าการค้นหาและตัวกรองที่ผู้ใช้เลือกไว้กลับมาเพื่อให้มันไม่รีเซ็ตเมื่อดึงข้อมูลอัตโนมัติ
+  if (catVal) document.getElementById('filterCat').value = catVal;
+  if (deptVal) document.getElementById('filterDept').value = deptVal;
+  if (statusVal) document.getElementById('filterStatus').value = statusVal;
+  if (solverVal) document.getElementById('filterSolver').value = solverVal;
+
+  applyFilters();
+}
+
+function g(row, idx) {
+  if (idx < 0 || !row[idx]) return '-';
+  const v = String(row[idx]).trim();
+  return v || '-';
+}
+
+function parseDate(str) {
+  if (!str || str === '-') return null;
+  const m = str.match(/(\d{1,4})[\/\-](\d{1,2})[\/\-](\d{1,4})/);
+  if (!m) return null;
+  let y = parseInt(m[3], 10), M = parseInt(m[2], 10) - 1, d = parseInt(m[1], 10);
+  if (m[1].length === 4) { y = parseInt(m[1], 10); d = parseInt(m[3], 10); } // YYYY-MM-DD
+  if (y > 2500) y -= 543;
+  else if (y < 100) y += 2000;
+  let hrs = 0, mins = 0;
+  const tm = str.match(/(\d{1,2}):(\d{2})/);
+  if (tm) { hrs = parseInt(tm[1], 10); mins = parseInt(tm[2], 10); }
+  const dt = new Date(y, M, d, hrs, mins);
+  return isNaN(dt.getTime()) ? null : dt;
+}
+
+function fc(headers, names, fallback = -1) {
+  for (const n of names) { const i = headers.findIndex(h => h === n); if (i >= 0) return i; } // ค้นหาคำตรงเป๊ะก่อน
+  for (const n of names) { const i = headers.findIndex(h => h.includes(n)); if (i >= 0) return i; } // ถ้าไม่เจอ ค่อยหาบางส่วน
+  return fallback;
+}
+
+function isDone(d) {
+  return d.status.includes('ดำเนินการแล้ว') || d.status.includes('เสร็จ') || d.status.includes('แก้ไขแล้ว') || d.status.includes('สำเร็จ');
+}
+
+function populateFilters() {
+  const cats = [...new Set(allData.map(d => d.cat === '-' ? 'ไม่ระบุ' : d.cat))].sort();
+  const depts = [...new Set(allData.map(d => d.dept).filter(d => d !== '-'))].sort();
+  const solvers = [...new Set(allData.map(d => d.solver).filter(d => d !== '-'))].sort();
+
+  setSelect('filterCat', cats);
+  setSelect('filterDept', depts);
+  setSelect('filterSolver', solvers);
+}
+
+function setSelect(id, items) {
+  const sel = document.getElementById(id);
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">ทั้งหมด</option>' + items.map(v => `<option value="${v}"${v===cur?' selected':''}>${v}</option>`).join('');
+}
+
+function applyFilters() {
+  const cat = document.getElementById('filterCat').value;
+  const dept = document.getElementById('filterDept').value;
+  const status = document.getElementById('filterStatus').value;
+  const solver = document.getElementById('filterSolver').value;
+  const search = (document.getElementById('searchInput')?.value || '').toLowerCase();
+
+  filteredData = allData.filter(d => {
+    const dCat = d.cat === '-' ? 'ไม่ระบุ' : d.cat;
+    if (cat && dCat !== cat) return false;
+    if (dept && d.dept !== dept) return false;
+    if (status === 'done' && !isDone(d)) return false;
+    if (status === 'pending' && isDone(d)) return false;
+    if (solver && d.solver !== solver) return false;
+    if (search && !d.issue.toLowerCase().includes(search) && !d.dept.toLowerCase().includes(search) && !dCat.toLowerCase().includes(search)) return false;
+    return true;
+  });
+  renderAll();
+}
+
+function clearFilters() {
+  ['filterCat','filterDept','filterStatus','filterSolver'].forEach(id => { document.getElementById(id).value = ''; });
+  const si = document.getElementById('searchInput');
+  if (si) si.value = '';
+  filteredData = [...allData];
+  renderAll();
+}
+
+function renderAll() {
+  const total = filteredData.length;
+  const done = filteredData.filter(isDone).length;
+  const pending = total - done;
+  const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+
+  const cats = {}, depts = {}, statuses = {};
+  let totalMs = 0, validCount = 0;
+  const trends = {};
+
+  filteredData.forEach(d => {
+    const c = d.cat === '-' ? 'ไม่ระบุ' : d.cat;
+    cats[c] = (cats[c] || 0) + 1;
+    if (d.dept !== '-') depts[d.dept] = (depts[d.dept] || 0) + 1;
+    const s = isDone(d) ? 'ดำเนินการแล้ว' : 'รอดำเนินการ';
+    statuses[s] = (statuses[s] || 0) + 1;
+
+    // Time & Trends Calc
+    const t1 = parseDate(d.date);
+    const t2 = parseDate(d.solvedDate);
+    
+    if (isDone(d) && t1 && t2 && t2 >= t1) {
+      totalMs += (t2 - t1);
+      validCount++;
+    }
+
+    if (t1) {
+      const dStr = `${t1.getDate()}/${t1.getMonth()+1}/${t1.getFullYear()+543}`;
+      if (!trends[dStr]) trends[dStr] = { t: new Date(t1.getFullYear(), t1.getMonth(), t1.getDate()).getTime(), rep: 0, res: 0 };
+      trends[dStr].rep++;
+    }
+    if (isDone(d) && t2) {
+      const dStr = `${t2.getDate()}/${t2.getMonth()+1}/${t2.getFullYear()+543}`;
+      if (!trends[dStr]) trends[dStr] = { t: new Date(t2.getFullYear(), t2.getMonth(), t2.getDate()).getTime(), rep: 0, res: 0 };
+      trends[dStr].res++;
+    }
+  });
+
+  let avgText = '-';
+  if (validCount > 0) {
+    const avgHrs = (totalMs / validCount) / 3600000;
+    if (avgHrs < 24) avgText = Math.max(1, Math.round(avgHrs)) + ' ชม.';
+    else avgText = (avgHrs / 24).toFixed(1) + ' วัน';
+  }
+
+  const sortedTrends = Object.entries(trends).sort((a,b) => a[1].t - b[1].t);
+  const trendLabels = sortedTrends.map(x => x[0]);
+  const trendRep = sortedTrends.map(x => x[1].rep);
+  const trendRes = sortedTrends.map(x => x[1].res);
+
+  const topDepts = Object.entries(depts).sort((a,b)=>b[1]-a[1]).slice(0,8);
+
+  document.getElementById('mainContent').innerHTML = `
+    <div class="fade-in">
+      <div class="metrics-grid">
+        <div class="metric-card total">
+          <div class="metric-label">ปัญหาทั้งหมด</div>
+          <div class="metric-value">${total}</div>
+          <div class="metric-sub">รายการที่พบทั้งหมด</div>
+        </div>
+        <div class="metric-card done">
+          <div class="metric-label">ดำเนินการแล้ว</div>
+          <div class="metric-value">${done}</div>
+          <div class="metric-sub">แก้ไขเรียบร้อย</div>
+        </div>
+        <div class="metric-card pending">
+          <div class="metric-label">รอดำเนินการ</div>
+          <div class="metric-value">${pending}</div>
+          <div class="metric-sub">ยังไม่ได้แก้ไข</div>
+        </div>
+        <div class="metric-card rate">
+          <div class="metric-label">อัตราแก้ไข</div>
+          <div class="metric-value">${pct}%</div>
+          <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+        </div>
+        <div class="metric-card time">
+          <div class="metric-label">เวลาแก้ไขเฉลี่ย</div>
+          <div class="metric-value">${avgText}</div>
+          <div class="metric-sub">จาก ${validCount} รายการ</div>
+        </div>
+      </div>
+
+      <div class="charts-row">
+        <div class="chart-card">
+          <div class="chart-header">
+            <span class="chart-title">กลุ่มปัญหา</span>
+            <span class="chart-count">${Object.keys(cats).length} กลุ่ม</span>
+          </div>
+          <div id="catLegend" class="legend"></div>
+          <div style="position:relative;height:180px;"><canvas id="catChart" role="img" aria-label="กราฟวงกลมแสดงกลุ่มปัญหา"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-header">
+            <span class="chart-title">สถานะการแก้ไข</span>
+          </div>
+          <div style="position:relative;height:220px;"><canvas id="statusChart" role="img" aria-label="กราฟสถานะ"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-header">
+            <span class="chart-title">แนวโน้ม (รับแจ้ง vs แก้ไข)</span>
+          </div>
+          <div style="position:relative;height:220px;"><canvas id="dateChart" role="img" aria-label="กราฟแนวโน้มรับแจ้งและแก้ไข"></canvas></div>
+        </div>
+      </div>
+
+      <div class="chart-card" style="margin-bottom:20px;">
+        <div class="chart-header">
+          <span class="chart-title">หน่วยงานที่แจ้งปัญหา (Top ${topDepts.length})</span>
+          <span class="chart-count">${Object.keys(depts).length} หน่วยงาน</span>
+        </div>
+        <div style="position:relative;height:${Math.max(180, topDepts.length*38+40)}px;"><canvas id="deptChart" role="img" aria-label="กราฟหน่วยงาน"></canvas></div>
+      </div>
+
+      <div class="table-card">
+        <div class="table-header">
+          <div>
+            <div class="table-title">รายการปัญหาทั้งหมด</div>
+            <div class="table-meta">แสดง ${filteredData.length} รายการ</div>
+          </div>
+          <input type="text" class="search-input" id="searchInput" placeholder="ค้นหาปัญหา..." oninput="applyFilters()">
+        </div>
+        <div class="issue-list">
+          ${filteredData.length === 0 ? '<div class="no-data" style="grid-column:1/-1;">ไม่พบรายการที่ตรงกัน</div>' :
+            filteredData.map((d, i) => `
+              <div class="issue-card ${isDone(d) ? 'status-done' : 'status-pending'}">
+                <div class="card-main">
+                  <div class="issue-title-wrap">
+                    <div class="issue-seq">#${d.seq !== '-' ? d.seq : i+1}</div>
+                    <div class="issue-title">${d.issue}</div>
+                  </div>
+                  <div class="issue-meta">
+                    <div class="meta-item" title="วันที่รับแจ้ง">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                      ${d.date}
+                    </div>
+                    <div class="meta-item" title="หน่วยงาน">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+                      ${d.dept}
+                    </div>
+                    <div>${catBadge(d.cat === '-' ? 'ไม่ระบุ' : d.cat)}</div>
+                  </div>
+                </div>
+
+                ${d.solution !== '-' ? `
+                  <div class="card-solution">
+                    <div class="issue-solution">
+                      <div class="issue-solution-header">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                        วิธีแก้ไข
+                      </div>
+                      <div style="flex:1;">${d.solution}</div>
+                      ${d.solvedDate !== '-' ? `<div style="font-size:11px; margin-top:8px; color:var(--text3);">แก้ไขเมื่อ: ${d.solvedDate}</div>` : ''}
+                    </div>
+                  </div>
+                ` : ''}
+
+                <div class="card-side">
+                  <span class="badge ${isDone(d) ? 'badge-done' : 'badge-pending'}" style="font-size:12px; padding:4px 10px;">
+                    <span class="dot ${isDone(d) ? 'dot-done' : 'dot-pending'}"></span>${isDone(d) ? 'เสร็จสิ้น' : 'รอดำเนินการ'}
+                  </span>
+                  <div class="issue-people">
+                    ${d.reporter !== '-' ? `
+                      <div class="person" title="ผู้แจ้งปัญหา">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                        <span class="person-name">${d.reporter}</span>
+                      </div>
+                    ` : ''}
+                    ${d.solver !== '-' ? `
+                      <div class="person solver" title="ผู้แก้ไข">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg>
+                        <span class="person-name">${d.solver}</span>
+                      </div>
+                    ` : ''}
+                  </div>
+                </div>
+              </div>
+            `).join('')}
+        </div>
+      </div>
+    </div>`;
+
+  destroyCharts();
+  
+  const catKeys = Object.keys(cats);
+  const catVals = Object.values(cats);
+  const colors = CAT_COLORS.slice(0, catKeys.length);
+
+  const legend = document.getElementById('catLegend');
+  if (legend) legend.innerHTML = catKeys.map((k,i) => `<div class="legend-item"><div class="legend-dot" style="background:${colors[i]||'#888'}"></div>${k} (${catVals[i]})</div>`).join('');
+
+  catChartInst = new Chart(document.getElementById('catChart'), {
+    type: 'doughnut',
+    data: { labels: catKeys, datasets: [{ data: catVals, backgroundColor: colors, borderWidth: 0, hoverOffset: 6 }] },
+    options: { 
+      responsive:true, maintainAspectRatio:false, cutout:'65%', 
+      plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label: ctx => ` ${ctx.label}: ${ctx.raw} รายการ` } } },
+      onHover: (e, el) => { e.native.target.style.cursor = el[0] ? 'pointer' : 'default'; },
+      onClick: (e, el) => {
+        if (el.length > 0) {
+          const label = catChartInst.data.labels[el[0].index];
+          document.getElementById('filterCat').value = label;
+          applyFilters();
+        }
+      }
+    }
+  });
+
+  statusChartInst = new Chart(document.getElementById('statusChart'), {
+    type: 'doughnut',
+    data: {
+      labels: ['ดำเนินการแล้ว','รอดำเนินการ'],
+      datasets: [{ data: [done, pending], backgroundColor: ['#1D9E75','#EF9F27'], borderWidth: 0, hoverOffset: 6 }]
+    },
+    options: { 
+      responsive:true, maintainAspectRatio:false, cutout:'60%', 
+      plugins:{ legend:{ position:'bottom', labels:{ font:{size:11}, boxWidth:10, padding:12 } }, tooltip:{ callbacks:{ label: ctx => ` ${ctx.label}: ${ctx.raw} รายการ (${total > 0 ? Math.round(ctx.raw/total*100) : 0}%)` } } },
+      onHover: (e, el) => { e.native.target.style.cursor = el[0] ? 'pointer' : 'default'; },
+      onClick: (e, el) => {
+        if (el.length > 0) {
+          const label = statusChartInst.data.labels[el[0].index];
+          const statusValue = label === 'ดำเนินการแล้ว' ? 'done' : 'pending';
+          document.getElementById('filterStatus').value = statusValue;
+          applyFilters();
+        }
+      }
+    }
+  });
+
+  if (sortedTrends.length > 0) {
+    dateChartInst = new Chart(document.getElementById('dateChart'), {
+      type: 'line',
+      data: {
+        labels: trendLabels,
+        datasets: [
+          { label: 'รับแจ้ง', data: trendRep, borderColor: '#378ADD', backgroundColor: 'rgba(55,138,221,0.05)', fill: true, tension: 0.3, pointRadius: 3, borderWidth: 2 },
+          { label: 'แก้ไขแล้ว', data: trendRes, borderColor: '#1D9E75', backgroundColor: 'rgba(29,158,117,0.05)', fill: true, tension: 0.3, pointRadius: 3, borderWidth: 2 }
+        ]
+      },
+      options: {
+        responsive:true, maintainAspectRatio:false,
+        plugins:{ legend:{ position: 'top', labels: { boxWidth: 10, font: { size: 11 } } } },
+        scales:{
+          x:{ ticks:{ font:{size:10}, maxRotation:45 }, grid:{display:false} },
+          y:{ ticks:{ stepSize:1, font:{size:10} }, grid:{ color:'rgba(0,0,0,0.04)' }, beginAtZero: true }
+        },
+        interaction: { mode: 'index', intersect: false }
+      }
+    });
+  }
+
+  if (topDepts.length > 0) {
+    deptChartInst = new Chart(document.getElementById('deptChart'), {
+      type: 'bar',
+      data: {
+        labels: topDepts.map(([k]) => k),
+        datasets: [{ data: topDepts.map(([,v]) => v), backgroundColor: topDepts.map((_,i) => CAT_COLORS[i % CAT_COLORS.length]), borderRadius: 5, borderSkipped: false }]
+      },
+      options: {
+        indexAxis:'y', responsive:true, maintainAspectRatio:false,
+        plugins:{ legend:{display:false} },
+        scales:{
+          x:{ ticks:{ stepSize:1, font:{size:10} }, grid:{ color:'rgba(0,0,0,0.04)' } },
+          y:{ ticks:{ font:{size:11} }, grid:{display:false} }
+        },
+        onHover: (e, el) => { e.native.target.style.cursor = el[0] ? 'pointer' : 'default'; },
+        onClick: (e, el) => {
+          if (el.length > 0) {
+            const label = deptChartInst.data.labels[el[0].index];
+            document.getElementById('filterDept').value = label;
+            applyFilters();
+          }
+        }
+      }
+    });
+  }
+}
+
+function destroyCharts() {
+  [catChartInst, statusChartInst, deptChartInst, dateChartInst].forEach(c => { if (c) c.destroy(); });
+  catChartInst = statusChartInst = deptChartInst = dateChartInst = null;
+}
+
+function catBadge(cat) {
+  const map = {
+    'การใช้งาน': 'badge-cat-usage',
+    'แบบฟอร์ม': 'badge-cat-form',
+    'สิทธิเข้าใช้งาน': 'badge-cat-access',
+    'ข้อมูลพื้นฐาน': 'badge-cat-data',
+  };
+  const cls = map[cat] || 'badge-cat-other';
+  return `<span class="badge ${cls}">${cat}</span>`;
+}
+
+function showError(msg) {
+  document.getElementById('mainContent').innerHTML = `
+    <div class="state-box state-error">
+      <div class="state-icon">⚠️</div>
+      <div class="state-title">เกิดข้อผิดพลาด</div>
+      <div class="state-sub">${msg}</div>
+    </div>`;
+  document.getElementById('hospitalBadge').style.display = 'none';
+  document.getElementById('statusDot').style.display = 'none';
+  document.getElementById('filterBar').style.display = 'none';
+}
+
+document.getElementById('sheetUrl').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); loadSheet(); }
+});
+
+function openSettings() {
+  const modal = document.getElementById('settingsModal');
+  modal.style.display = 'flex';
+  setTimeout(() => modal.classList.add('show'), 10);
+}
+
+function closeSettings() {
+  const modal = document.getElementById('settingsModal');
+  modal.classList.remove('show');
+  setTimeout(() => modal.style.display = 'none', 200);
+}
+
+function saveSettings() {
+  const intervalSec = parseInt(document.getElementById('settingAutoRefresh').value, 10);
+  localStorage.setItem('bms_autoRefresh', intervalSec.toString());
+  const raw = document.getElementById('sheetUrl').value.trim();
+  if (raw) localStorage.setItem('bms_sheetUrl', raw);
+
+  if (autoRefreshTimer) { clearInterval(autoRefreshTimer); autoRefreshTimer = null; }
+  if (intervalSec > 0) {
+    autoRefreshTimer = setInterval(() => {
+      if (document.getElementById('sheetUrl').value.trim()) loadSheet(true);
+    }, intervalSec * 1000);
+  }
+  closeSettings();
+}
+
+function showToast(message) {
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--teal-500)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg> <span>${message}</span>`;
+  container.appendChild(toast);
+  setTimeout(() => { if (toast.parentElement) toast.remove(); }, 3000);
+}
+
+// โหลดค่าจาก Local Storage เมื่อเปิดหน้าเว็บ
+window.addEventListener('DOMContentLoaded', () => {
+  const savedUrl = localStorage.getItem('bms_sheetUrl');
+  const savedRefresh = localStorage.getItem('bms_autoRefresh');
+
+  if (savedRefresh) {
+    document.getElementById('settingAutoRefresh').value = savedRefresh;
+  }
+  if (savedUrl) {
+    document.getElementById('sheetUrl').value = savedUrl;
+    loadSheet(); // ดึงข้อมูลทันที
+
+    const intervalSec = parseInt(savedRefresh || '0', 10);
+    if (intervalSec > 0) {
+      autoRefreshTimer = setInterval(() => {
+        if (document.getElementById('sheetUrl').value.trim()) loadSheet(true);
+      }, intervalSec * 1000);
+    }
+  }
+});
+</script>
+</body>
+</html>
